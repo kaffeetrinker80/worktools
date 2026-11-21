@@ -1,18 +1,15 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
 <link rel="icon" href="favicon.ico">
-
 <link rel="manifest" href="site.webmanifest">
-
 <meta name="theme-color" content="#1e3a8a">
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Spülprotokoll / Arbeitsnachweis</title>
+    <title>Spülprotokoll / Arbeitsnachweis</title>
   <style>
     :root{
       --bg:#f3f4f6;
@@ -1429,6 +1426,84 @@ select.note-preset{
 .flush-timer.done{ background:#dcfce7; color:#166534; }
 @media print{ .flush-timer{ display:none !important; } }
 
+/* ===== v2.4.12 · Sonderstellen ===== */
+.special-card{ margin-top:14px; }
+.special-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+.special-title{ font-weight:800; font-size:1.05rem; }
+.special-sub{ font-size:.82rem; color:var(--muted); }
+.special-list{ display:grid; gap:12px; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); }
+.special-list:empty::before{
+  content:"Noch keine Sonderstelle. Über „＋ Sonderstelle“ z. B. Heizraum (WW-A / Zirk-RL) oder Waschküche anlegen.";
+  color:var(--muted); font-size:.88rem; grid-column:1 / -1;
+}
+.sp-card{ background:#fff; border:1px solid var(--border); border-left:5px solid #f59e0b; border-radius:16px; box-shadow:var(--shadow); overflow:hidden; }
+.sp-card[data-type="heizraum"]{ border-left-color:#dc2626; }
+.sp-card.sp-incomplete{ border-color:#dc2626; }
+.sp-cardhead{
+  display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center;
+  padding:10px; background:linear-gradient(180deg,#78350f,#451a03); color:#fff;
+}
+.sp-cardhead .sp-no{ grid-column:1; grid-row:1; }
+.sp-cardhead .sp-del{ grid-column:2; grid-row:1; }
+.sp-cardhead .sp-when{ grid-column:1 / -1; grid-row:2; }
+.sp-card[data-type="heizraum"] .sp-cardhead{ background:linear-gradient(180deg,#7f1d1d,#450a0a); }
+.sp-no{ font-weight:800; font-size:.9rem; white-space:nowrap; }
+.sp-when{ display:grid; grid-template-columns:1fr 1fr; gap:6px; min-width:0; }
+.sp-when input{
+  width:100%; min-height:36px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.10);
+  color:#fff; border-radius:10px; padding:7px 9px; font-size:.92rem;
+}
+.sp-when input::-webkit-calendar-picker-indicator{ filter:invert(1); }
+.sp-del{ width:34px; height:34px; border:none; border-radius:10px; background:#b91c1c; color:#fff; font-size:1.1rem; cursor:pointer; }
+.sp-body{ padding:10px; display:grid; gap:10px; }
+.sp-grid2{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.sp-stack{ display:grid; gap:4px; min-width:0; }
+.sp-stack > span{ font-size:.78rem; font-weight:700; color:#374151; }
+.sp-stack input, .sp-stack select, .sp-stack textarea{ width:100%; min-width:0; }
+.sp-after{ font-size:.78rem; color:var(--muted); }
+.sp-points{ display:grid; grid-template-columns:1fr 1fr; gap:8px; border:1px solid var(--border); border-radius:12px; padding:8px; background:#fafafa; }
+.sp-point{ display:grid; gap:4px; min-width:0; }
+.sp-point-lbl{ display:flex; justify-content:space-between; align-items:center; font-size:.76rem; font-weight:700; color:#374151; gap:4px; }
+.sp-point-rm{ border:none; background:transparent; color:#9ca3af; font-size:1rem; cursor:pointer; padding:0 2px; }
+.sp-point input{ text-align:center; }
+.sp-point input.sp-missing{ border-color:#dc2626 !important; background:#fef2f2 !important; box-shadow:0 0 0 2px rgba(220,38,38,.25) !important; }
+.sp-reasons{ display:none; flex-wrap:wrap; gap:4px; }
+.sp-point.sp-point-missing .sp-reasons{ display:flex; }
+.sp-reasons button{ border:1px solid #fca5a5; background:#fff; color:#991b1b; border-radius:999px; padding:4px 8px; font-size:.76rem; cursor:pointer; min-height:30px; }
+.sp-addpoint{ grid-column:1 / -1; border:1px dashed #9ca3af; background:#fff; border-radius:10px; padding:6px; font-size:.82rem; color:#374151; cursor:pointer; }
+.sp-w551{ grid-column:1 / -1; font-size:.8rem; border-radius:8px; padding:6px 8px; }
+.sp-w551.ok{ background:#dcfce7; color:#166534; }
+.sp-w551.warn{ background:#fee2e2; color:#991b1b; font-weight:700; }
+.sp-w551:empty{ display:none; }
+.search-bar .search-special{
+  flex:0 0 auto; border:0; border-radius:10px; padding:0 10px; min-height:40px;
+  background:#f59e0b; color:#111827; font-weight:800; font-size:.85rem; cursor:pointer; white-space:nowrap;
+}
+.sp-modal{ position:fixed; inset:0; background:rgba(17,24,39,.55); z-index:11000; display:flex; align-items:flex-end; justify-content:center; padding:12px; }
+.sp-modal[hidden]{ display:none; }
+.sp-modal-box{ background:#fff; width:100%; max-width:480px; border-radius:18px; padding:16px; display:grid; gap:12px; box-shadow:0 20px 40px rgba(0,0,0,.3); max-height:92vh; overflow:auto; }
+@media (min-width: 801px){ .sp-modal{ align-items:center; } }
+.sp-modal-title{ font-weight:800; font-size:1.05rem; }
+.sp-type-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.sp-type{ border:2px solid var(--border); background:#fff; border-radius:12px; padding:10px 8px; text-align:left; cursor:pointer; display:grid; gap:2px; }
+.sp-type b{ font-size:.92rem; }
+.sp-type small{ color:var(--muted); font-size:.74rem; }
+.sp-type.active{ border-color:#2563eb; background:#eff6ff; }
+.sp-field{ display:grid; gap:4px; }
+.sp-field > span{ font-size:.8rem; font-weight:700; }
+.sp-field em{ font-weight:400; color:var(--muted); }
+.sp-field input, .sp-field select{ width:100%; min-height:42px; font-size:16px; }
+.sp-modal-actions{ display:flex; gap:8px; justify-content:flex-end; }
+.sp-modal-actions .btn{ flex:1 1 0; min-height:44px; }
+@media screen and (max-width: 800px){
+  .special-list{ grid-template-columns:1fr; }
+  .sp-point input, .sp-stack input, .sp-stack select, .sp-stack textarea{ font-size:16px; min-height:42px; }
+}
+@media print{ .sp-modal{ display:none !important; } }
+/* Druck: Sonderstellen-Tabelle */
+table.p-table.p-special td{ text-align:left; }
+table.p-table.p-special td.p-c{ text-align:center; }
+
 </style>
 </head>
 <body>
@@ -1480,6 +1555,7 @@ select.note-preset{
       <input type="search" id="rowSearch" placeholder="Suchen: Bewohner, Lage, #17 …" autocomplete="off" aria-label="Zeile suchen">
       <button type="button" class="search-clear" id="rowSearchClear" title="Suche leeren">×</button>
       <span class="search-count" id="rowSearchCount"></span>
+      <button type="button" class="search-special" data-add-special title="Sonderstelle anlegen (Heizraum, Waschküche …)">＋ Sonder</button>
     </div>
 
     <div class="card table-card">
@@ -1516,8 +1592,20 @@ select.note-preset{
 
       <div class="toolbar-bottom">
         <button class="btn primary" id="addRowBtn">+ Zeile</button>
+        <button class="btn" id="addSpecialBtnBottom" data-add-special>＋ Sonderstelle</button>
         <button class="btn danger" id="resetBtn">Alles leeren</button>
       </div>
+    </div>
+
+    <div class="card special-card" id="specialSection">
+      <div class="special-head">
+        <div>
+          <div class="special-title">Sonderstellen</div>
+          <div class="special-sub">Heizraum, Waschküche, Technik … – ohne Bewohnerbezug</div>
+        </div>
+        <button class="btn primary" type="button" data-add-special>＋ Sonderstelle</button>
+      </div>
+      <div id="specialList" class="special-list"></div>
     </div>
 
     <div class="footer" id="appFooter">Made with Love ©</div>
@@ -1526,11 +1614,28 @@ select.note-preset{
   <!-- Wird vor jedem Druck per JS neu aufgebaut (seitenweise, siehe buildPrintDom) -->
   <div id="printRoot" aria-hidden="true"></div>
 
+  <div id="specialModal" class="sp-modal" hidden>
+    <div class="sp-modal-box" role="dialog" aria-modal="true" aria-labelledby="spModalTitle">
+      <div class="sp-modal-title" id="spModalTitle">Sonderstelle anlegen</div>
+      <div class="sp-type-grid" id="spTypeGrid"></div>
+      <label class="sp-field"><span>Bezeichnung <em>(optional)</em></span>
+        <input type="text" id="spName" placeholder="z. B. Heizraum Haus B">
+      </label>
+      <label class="sp-field"><span>Stockwerk</span>
+        <select id="spFloor"></select>
+      </label>
+      <div class="sp-modal-actions">
+        <button type="button" class="btn" id="spCancel">Abbrechen</button>
+        <button type="button" class="btn primary" id="spCreate">Anlegen</button>
+      </div>
+    </div>
+  </div>
+
   <button id="fabUp" class="fab-up" title="Nach oben">↑</button>
   <button id="fabNextRow" class="fab-next-row" title="Zur nächsten freien Zeile">⬇︎</button>
 
   <script>
-    const APP_VERSION = '2.4.11';
+    const APP_VERSION = '2.4.12';
     const STORAGE_KEY = 'spuelprotokoll_arbeitsnachweis_v2_1_9';
     const DEFAULT_ROWS = 14;
     // v2.4.9: Vorlagen für Auffälligkeiten (Dropdown über der Bemerkung). Hier anpassen.
@@ -1598,7 +1703,8 @@ select.note-preset{
           client:'',
           performedBy:''
         },
-        rows:Array.from({length:DEFAULT_ROWS}, (_,i)=>makeRow(i+1))
+        rows:Array.from({length:DEFAULT_ROWS}, (_,i)=>makeRow(i+1)),
+        specials:[]
       };
     }
 
@@ -1626,6 +1732,25 @@ select.note-preset{
       };
     }
 
+    // v2.4.12: Sonderstellen (Heizraum, Waschküche …) – unabhängig von Bewohner-Zeilen
+    function normalizeSpecials(list){
+      if (!Array.isArray(list)) return [];
+      return list.filter(x => x && typeof x === 'object').map((x, i) => ({
+        id: String(x.id || ('s' + Date.now().toString(36) + i)),
+        type: String(x.type || 'sonstiges'),
+        name: String(x.name || ''),
+        floor: String(x.floor || ''),
+        date: String(x.date || ''),
+        time: String(x.time || ''),
+        afterRow: Number(x.afterRow) || 0,
+        points: Array.isArray(x.points) ? x.points.map(pt => ({
+          key: String(pt?.key || ''), label: String(pt?.label || ''), value: String(pt?.value ?? ''),
+          custom: !!pt?.custom, t: Number(pt?.t) || 0
+        })) : [],
+        notes: String(x.notes || '')
+      }));
+    }
+
     function loadState(){
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
@@ -1639,6 +1764,7 @@ select.note-preset{
           };
           const rows = Array.isArray(parsed.rows) ? parsed.rows : [];
           state.rows = rows.length ? rows.map((r,i)=>normalizeImportedRow(r, i+1)) : makeDefaultState().rows;
+          state.specials = normalizeSpecials(parsed.specials);
         }
       }catch(e){
         console.warn('Lokale Daten konnten nicht geladen werden.', e);
@@ -2039,7 +2165,8 @@ function escapeHtml(value){
         },
         rows: importedRows.length
           ? importedRows.map((r,i)=>normalizeImportedRow(r, i+1))
-          : makeDefaultState().rows
+          : makeDefaultState().rows,
+        specials: normalizeSpecials(parsed.specials || parsed.data?.specials)
       };
 
       saveState();
@@ -2757,6 +2884,361 @@ window.fmtFlushSec = function(sec){
     renderRows = window.renderRows;
   }
   markAll();
+})();
+</script>
+<script>
+/* ===== v2.4.12 · Sonderstellen (Heizraum, Waschküche …) =====
+   Eigene Karten unterhalb der Tabelle, unabhängig von Bewohner-Zeilen.
+   Merkt sich, nach welcher Zeile sie angelegt wurden (Chronologie im Ausdruck).
+   Countdown, Lücken-Warnung und W 551-Hinweis wie bei den Zeilen. */
+(function(){
+  // Raumtypen und ihre Messstellen. Hier anpassen.
+  const TYPES = {
+    heizraum:     { label:'Heizraum',              icon:'🔥', hint:'WW-A · Zirk-RL',  points:[['wwa','WW-A (Austritt)'], ['zirk','Zirk-RL (Rücklauf)']] },
+    waschkueche:  { label:'Waschküche',            icon:'🧺', hint:'KW · WW',         points:[['kw','KW'], ['ww','WW']] },
+    technik:      { label:'Keller / Technikraum',  icon:'🔧', hint:'KW · WW',         points:[['kw','KW'], ['ww','WW']] },
+    gemeinschaft: { label:'Gemeinschafts-WC / Dusche', icon:'🚿', hint:'KW · WW',     points:[['kw','KW'], ['ww','WW']] },
+    aussen:       { label:'Außenzapfstelle',       icon:'🌿', hint:'KW',              points:[['kw','KW']] },
+    sonstiges:    { label:'Sonstiges',             icon:'➕', hint:'KW · WW, frei',   points:[['kw','KW'], ['ww','WW']] }
+  };
+  const REASONS = [['n. vorh.','n. vorh.'], ['Abgestellt','abgest.'], ['Defekt','defekt']];
+  // Richtwerte DVGW W 551 (nur Hinweis): Austritt ≥ 60 °C, Zirk-RL ≥ 55 °C, Spreizung ≤ 5 K
+  const W551 = { wwaMin:60, zirkMin:55, maxDelta:5 };
+
+  const list = document.getElementById('specialList');
+  const modal = document.getElementById('specialModal');
+  const grid = document.getElementById('spTypeGrid');
+  const nameIn = document.getElementById('spName');
+  const floorIn = document.getElementById('spFloor');
+  let chosenType = 'heizraum';
+
+  const hasVal = v => String(v ?? '').trim() !== '';
+  const isNum = v => /^\s*-?\d+(?:[.,]\d+)?\s*$/.test(String(v ?? ''));
+  const num = v => parseFloat(String(v).replace(',', '.'));
+  const typeOf = sp => TYPES[sp.type] || TYPES.sonstiges;
+  const specials = () => (Array.isArray(state.specials) ? state.specials : (state.specials = []));
+  const findSp = id => specials().find(x => x.id === id);
+  const vibrate = pat => { try { if (navigator.vibrate) navigator.vibrate(pat); } catch(e){} };
+  const commit = () => { saveState(); };
+
+  function lastFilledRow(){
+    const fields = ['resident','kwKitchen','wwKitchen','kwBathWb','wwBathWb','kwTubShower','wwTubShower','kwGuestWc','wwGuestWc','notes'];
+    let last = 0;
+    state.rows.forEach((r, i) => { if (fields.some(f => hasVal(r[f]))) last = i + 1; });
+    return last;
+  }
+
+  /* ---------- Modal ---------- */
+  grid.innerHTML = Object.entries(TYPES).map(([k, t]) =>
+    `<button type="button" class="sp-type" data-sp-type="${k}"><b>${t.icon} ${escapeHtml(t.label)}</b><small>${escapeHtml(t.hint)}</small></button>`).join('');
+  floorIn.innerHTML = FLOOR_OPTIONS.map(v => `<option value="${escapeAttr(v)}">${v || '–'}</option>`).join('');
+  function pickType(k){
+    chosenType = k;
+    grid.querySelectorAll('.sp-type').forEach(b => b.classList.toggle('active', b.dataset.spType === k));
+  }
+  function openModal(){
+    pickType(chosenType);
+    nameIn.value = '';
+    floorIn.value = chosenType === 'heizraum' ? (FLOOR_OPTIONS.includes('UG') ? 'UG' : '') : '';
+    modal.hidden = false;
+  }
+  function closeModal(){ modal.hidden = true; }
+  grid.addEventListener('click', e => {
+    const b = e.target.closest('[data-sp-type]'); if (!b) return;
+    pickType(b.dataset.spType);
+    if (b.dataset.spType === 'heizraum' && !floorIn.value && FLOOR_OPTIONS.includes('UG')) floorIn.value = 'UG';
+  });
+  document.getElementById('spCancel').addEventListener('click', closeModal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-add-special]')) openModal(); });
+
+  document.getElementById('spCreate').addEventListener('click', () => {
+    const t = TYPES[chosenType];
+    const sp = {
+      id: 's' + Date.now().toString(36),
+      type: chosenType,
+      name: nameIn.value.trim(),
+      floor: floorIn.value,
+      date: todayISO(),
+      time: nowHM(),
+      afterRow: lastFilledRow(),
+      points: t.points.map(([key, label]) => ({ key, label, value:'', custom:false, t:0 })),
+      notes: ''
+    };
+    specials().push(sp);
+    commit(); closeModal(); render();
+    const card = list.querySelector(`[data-sp-id="${sp.id}"]`);
+    if (card){
+      card.scrollIntoView({ behavior:'smooth', block:'start' });
+      const first = card.querySelector('input[data-sp-point]');
+      if (first) setTimeout(() => first.focus({ preventScroll:true }), 400);
+    }
+    toast(`${t.icon} ${t.label} angelegt.`);
+  });
+
+  /* ---------- Karten ---------- */
+  function cardHtml(sp, i){
+    const t = typeOf(sp);
+    const pts = sp.points.map((pt, pi) => `
+      <div class="sp-point" data-pi="${pi}">
+        <div class="sp-point-lbl"><span>${escapeHtml(pt.label)} °C</span>${pt.custom ? `<button type="button" class="sp-point-rm" data-sp-rm="${pi}" title="Messstelle entfernen">×</button>` : ''}</div>
+        <input type="text" inputmode="decimal" class="num-input" placeholder="°C" data-sp-point="${pi}" value="${escapeAttr(pt.value)}">
+        <span class="flush-timer" data-sp-timer="${pi}"></span>
+        <div class="sp-reasons">${REASONS.map(([l, c]) => `<button type="button" data-sp-reason="${pi}" data-code="${escapeAttr(c)}">${escapeHtml(l)}</button>`).join('')}</div>
+      </div>`).join('');
+    return `
+      <div class="sp-card" data-sp-id="${escapeAttr(sp.id)}" data-type="${escapeAttr(sp.type)}">
+        <div class="sp-cardhead">
+          <div class="sp-no">S${i + 1} · ${t.icon} ${escapeHtml(t.label)}</div>
+          <div class="sp-when">
+            <input type="date" data-sp-f="date" value="${escapeAttr(sp.date)}" aria-label="Datum">
+            <input type="time" data-sp-f="time" value="${escapeAttr(sp.time)}" aria-label="Uhrzeit">
+          </div>
+          <button type="button" class="sp-del" data-sp-del title="Sonderstelle löschen">×</button>
+        </div>
+        <div class="sp-body">
+          <div class="sp-grid2">
+            <label class="sp-stack"><span>Bezeichnung</span><input type="text" data-sp-f="name" placeholder="${escapeAttr(t.label)}" value="${escapeAttr(sp.name)}"></label>
+            <label class="sp-stack"><span>Stockwerk</span>${floorSelectHtml(sp.floor).replace('data-field="floor"', 'data-sp-f="floor"')}</label>
+          </div>
+          <div class="sp-after">${sp.afterRow ? `Angelegt nach Zeile ${sp.afterRow}` : 'Angelegt vor der ersten Zeile'}</div>
+          <div class="sp-points">
+            ${pts}
+            <div class="sp-w551" data-sp-w551></div>
+            <button type="button" class="sp-addpoint" data-sp-addpoint>＋ Messstelle</button>
+          </div>
+          <label class="sp-stack"><span>Bemerkung</span>
+            ${notePresetSelectHtml(0).replace('class="note-preset" data-note-preset="0"', 'class="note-preset" data-sp-preset')}
+            <textarea rows="2" data-sp-f="notes" placeholder="Auffälligkeiten …">${escapeHtml(sp.notes)}</textarea>
+          </label>
+        </div>
+      </div>`;
+  }
+
+  function render(){
+    list.innerHTML = specials().map(cardHtml).join('');
+    specials().forEach(sp => { paintW551(sp); markMissing(sp, false); });
+    tick();
+  }
+
+  function cardOf(el){ const c = el.closest && el.closest('[data-sp-id]'); return c ? { card:c, sp:findSp(c.dataset.spId) } : {}; }
+
+  /* ---------- W 551 Hinweis (Heizraum) ---------- */
+  function paintW551(sp){
+    const box = list.querySelector(`[data-sp-id="${sp.id}"] [data-sp-w551]`);
+    if (!box) return;
+    const wwa = sp.points.find(p => p.key === 'wwa'), zirk = sp.points.find(p => p.key === 'zirk');
+    if (!wwa || !zirk){ box.textContent = ''; box.className = 'sp-w551'; return; }
+    const msgs = []; let bad = false;
+    if (isNum(wwa.value)){ const v = num(wwa.value); if (v < W551.wwaMin){ msgs.push(`WW-A unter ${W551.wwaMin} °C`); bad = true; } }
+    if (isNum(zirk.value)){ const v = num(zirk.value); if (v < W551.zirkMin){ msgs.push(`Zirk-RL unter ${W551.zirkMin} °C`); bad = true; } }
+    if (isNum(wwa.value) && isNum(zirk.value)){
+      const d = Math.round((num(wwa.value) - num(zirk.value)) * 10) / 10;
+      if (d > W551.maxDelta){ msgs.push(`Spreizung ${String(d).replace('.', ',')} K (> ${W551.maxDelta} K)`); bad = true; }
+      else if (!bad) msgs.push(`Spreizung ${String(d).replace('.', ',')} K – passt`);
+    }
+    box.textContent = msgs.length ? (bad ? '⚠️ ' : '✓ ') + msgs.join(' · ') + (bad ? ' (W 551)' : '') : '';
+    box.className = 'sp-w551' + (msgs.length ? (bad ? ' warn' : ' ok') : '');
+  }
+
+  /* ---------- Lücken: ein Wert drin, ein anderer leer ---------- */
+  const warnedSp = {};
+  function missingPoints(sp){
+    const filled = sp.points.filter(p => hasVal(p.value));
+    if (!filled.length) return [];
+    return sp.points.filter(p => !hasVal(p.value));
+  }
+  function markMissing(sp, show){
+    const card = list.querySelector(`[data-sp-id="${sp.id}"]`); if (!card) return;
+    const miss = missingPoints(sp);
+    const active = show || warnedSp[sp.id];
+    sp.points.forEach((p, pi) => {
+      const on = !!active && miss.includes(p);
+      const wrap = card.querySelector(`.sp-point[data-pi="${pi}"]`);
+      if (!wrap) return;
+      wrap.classList.toggle('sp-point-missing', on);
+      const inp = wrap.querySelector('input'); if (inp) inp.classList.toggle('sp-missing', on);
+    });
+    card.classList.toggle('sp-incomplete', !!active && miss.length > 0);
+    if (!miss.length) delete warnedSp[sp.id];
+    return miss;
+  }
+  // Karte verlassen → prüfen
+  list.addEventListener('focusout', e => {
+    const { card, sp } = cardOf(e.target); if (!sp) return;
+    setTimeout(() => {
+      if (card.contains(document.activeElement) || !modal.hidden) return;
+      const miss = missingPoints(sp);
+      if (!miss.length || warnedSp[sp.id]) { markMissing(sp, false); return; }
+      warnedSp[sp.id] = true;
+      markMissing(sp, true);
+      vibrate([120, 60, 120]);
+      toast(`${typeOf(sp).label}: ${miss.map(p => p.label.replace(/\s*\(.*\)/, '')).join(', ')} fehlt – Wert oder Grund eintragen`);
+    }, 150);
+  });
+
+  /* ---------- Eingaben ---------- */
+  list.addEventListener('input', e => {
+    const { sp } = cardOf(e.target); if (!sp) return;
+    const f = e.target.dataset.spF;
+    if (f){ sp[f] = e.target.value; commit(); return; }
+    if (e.target.dataset.spPoint !== undefined){
+      const pt = sp.points[+e.target.dataset.spPoint];
+      pt.value = e.target.value;
+      if (isNum(pt.value)) { if (!pt.t) pt.t = Date.now(); }
+      else pt.t = 0;
+      commit(); paintW551(sp); markMissing(sp, false); tick();
+    }
+  });
+  list.addEventListener('change', e => {
+    const { sp } = cardOf(e.target); if (!sp) return;
+    if (e.target.dataset.spF === 'floor'){ sp.floor = e.target.value; commit(); }
+    if (e.target.dataset.spPreset !== undefined){
+      const val = e.target.value; e.target.value = '';
+      if (!val) return;
+      const cur = sp.notes.trim();
+      if (cur.toLowerCase().includes(val.toLowerCase())) { toast('Steht schon in der Bemerkung.'); return; }
+      sp.notes = cur ? `${cur.replace(/[;,.\s]+$/, '')}; ${val}` : val;
+      const ta = e.target.parentElement.querySelector('textarea'); if (ta) ta.value = sp.notes;
+      commit();
+    }
+  });
+  list.addEventListener('click', e => {
+    const { card, sp } = cardOf(e.target); if (!sp) return;
+    if (e.target.closest('[data-sp-del]')){
+      const t = typeOf(sp);
+      if (!confirm(`Sonderstelle „${sp.name || t.label}“ wirklich löschen?`)) return;
+      state.specials = specials().filter(x => x !== sp);
+      commit(); render(); return;
+    }
+    const reason = e.target.closest('[data-sp-reason]');
+    if (reason){
+      const pt = sp.points[+reason.dataset.spReason];
+      pt.value = reason.dataset.code; pt.t = 0;
+      const inp = card.querySelector(`input[data-sp-point="${reason.dataset.spReason}"]`); if (inp) inp.value = pt.value;
+      commit(); paintW551(sp); markMissing(sp, false); tick(); return;
+    }
+    const rm = e.target.closest('[data-sp-rm]');
+    if (rm){ sp.points.splice(+rm.dataset.spRm, 1); commit(); render(); return; }
+    if (e.target.closest('[data-sp-addpoint]')){
+      const label = (prompt('Name der Messstelle (z. B. KW-E, Speicher unten, Zapfstelle):', '') || '').trim();
+      if (!label) return;
+      sp.points.push({ key:'x' + Date.now().toString(36), label, value:'', custom:true, t:0 });
+      commit(); render();
+      const inp = list.querySelector(`[data-sp-id="${sp.id}"] input[data-sp-point="${sp.points.length - 1}"]`);
+      if (inp) inp.focus();
+    }
+  });
+
+  /* ---------- Spülzeit-Countdown (wie bei den Zeilen) ---------- */
+  let iv = null;
+  function tick(){
+    const secs = window.FLUSH_SECONDS || 180;
+    let running = false; const finished = [];
+    specials().forEach((sp, i) => sp.points.forEach((pt, pi) => {
+      const b = list.querySelector(`[data-sp-id="${sp.id}"] [data-sp-timer="${pi}"]`);
+      if (!pt.t){ if (b){ b.className = 'flush-timer'; b.textContent = ''; } return; }
+      const rest = secs - (Date.now() - pt.t) / 1000;
+      if (rest > 0){
+        running = true;
+        if (b){ b.className = 'flush-timer running'; b.textContent = `⏱ ${window.fmtFlushSec(Math.ceil(rest))}`; }
+        pt._live = true;
+      } else {
+        if (pt._live){ finished.push(`S${i + 1} ${pt.label.replace(/\s*\(.*\)/, '')}`); delete pt._live; }
+        if (b){ b.className = 'flush-timer done'; b.textContent = `✓ ${Math.round(secs / 60)} min`; }
+      }
+    }));
+    if (finished.length){
+      toast(`✓ ${Math.round(secs / 60)} min gespült: ${finished.join(', ')}`);
+      vibrate([400, 150, 400]);
+    }
+    if (running && !iv) iv = setInterval(tick, 1000);
+    if (!running && iv){ clearInterval(iv); iv = null; }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+
+  /* ---------- Einhängen: Laden, Import, Alles leeren ---------- */
+  const origRenderAll = window.renderAll;
+  if (typeof origRenderAll === 'function'){
+    window.renderAll = function(){ origRenderAll.apply(this, arguments); if (!Array.isArray(state.specials)) state.specials = []; render(); };
+    renderAll = window.renderAll;
+  }
+
+  /* ---------- Druck: eigene Seite "Sonderstellen" ---------- */
+  function pointsText(sp){
+    return sp.points.filter(p => hasVal(p.value))
+      .map(p => `${p.label.replace(/\s*\(.*\)/, '')}: ${p.value}${isNum(p.value) ? ' °C' : ''}`).join(' · ');
+  }
+  const origBuild = window.buildPrintDom;
+  if (typeof origBuild === 'function'){
+    window.buildPrintDom = function(){
+      origBuild.apply(this, arguments);
+      const root = document.getElementById('printRoot');
+      const items = specials().filter(sp => sp.points.some(p => hasVal(p.value)) || hasVal(sp.notes) || hasVal(sp.name));
+      if (!root || !items.length) return;
+      const PER = 14;
+      const chunks = [];
+      for (let i = 0; i < items.length; i += PER) chunks.push(items.slice(i, i + PER));
+      const before = root.querySelectorAll('.print-page').length;
+      const total = before + chunks.length;
+      const titleEl = document.getElementById('mainTitleEditable');
+      const title = normalizeTitle(titleEl ? titleEl.textContent : '');
+      const factsEl = document.querySelector('.header .print-info');
+      const facts = factsEl ? factsEl.innerHTML : '';
+      let html = '';
+      chunks.forEach((chunk, ci) => {
+        const body = chunk.map(sp => {
+          const n = specials().indexOf(sp) + 1, t = typeOf(sp);
+          return `<tr>
+            <td class="p-c">S${n}</td>
+            <td class="p-c">${escapeHtml(formatDateForPrint(sp.date))}</td>
+            <td class="p-c">${escapeHtml(sp.time)}</td>
+            <td class="p-c">${escapeHtml(sp.floor)}</td>
+            <td>${escapeHtml(sp.name ? `${t.label} – ${sp.name}` : t.label)}</td>
+            <td class="p-c">${sp.afterRow ? `nach ${sp.afterRow}` : '–'}</td>
+            <td>${escapeHtml(pointsText(sp))}</td>
+            <td>${escapeHtml(sp.notes)}</td>
+          </tr>`;
+        }).join('') + Array.from({ length: PER - chunk.length }, () => '<tr>' + '<td></td>'.repeat(8) + '</tr>').join('');
+        html += `
+        <div class="print-page">
+          <div class="print-sheet">
+            <div class="p-head">
+              <div class="p-title">${escapeHtml(title)} · Sonderstellen</div>
+              <div class="p-facts">${facts}</div>
+            </div>
+            <div class="p-meta">
+              <div><span>Einsatzort</span><b>${escapeHtml(state.meta.site || '')}</b></div>
+              <div><span>Auftraggeber</span><b>${escapeHtml(state.meta.client || '')}</b></div>
+              <div><span>Ausgeführt durch</span><b>${escapeHtml(state.meta.performedBy || '')}</b></div>
+            </div>
+            <div class="p-table-wrap">
+              <table class="p-table p-special">
+                <thead><tr>
+                  <th style="width:5%">Nr.</th><th style="width:8%">Datum</th><th style="width:6%">Uhrzeit</th>
+                  <th style="width:6%">Stockwerk</th><th style="width:19%">Raum / Bezeichnung</th><th style="width:7%">Reihenf.</th>
+                  <th style="width:27%">Messwerte</th><th style="width:22%">Bemerkung</th>
+                </tr></thead>
+                <tbody>${body}</tbody>
+              </table>
+            </div>
+            <div class="p-foot">
+              <span>${escapeHtml(state.meta.site || '')}</span>
+              <span>Seite ${before + ci + 1} von ${total} · Sonderstellen</span>
+            </div>
+          </div>
+        </div>`;
+      });
+      root.insertAdjacentHTML('beforeend', html);
+      root.querySelectorAll('.p-foot span:last-child').forEach(el => {
+        el.textContent = el.textContent.replace(/Seite (\d+) von \d+/, (m, a) => `Seite ${a} von ${total}`);
+      });
+    };
+    buildPrintDom = window.buildPrintDom;
+  }
+
+  render();
 })();
 </script>
 </body>
