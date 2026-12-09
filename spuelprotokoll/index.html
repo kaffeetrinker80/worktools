@@ -1,15 +1,18 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
 <link rel="icon" href="favicon.ico">
+
 <link rel="manifest" href="site.webmanifest">
+
 <meta name="theme-color" content="#1e3a8a">
-    <title>Spülprotokoll / Arbeitsnachweis</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Spülprotokoll / Arbeitsnachweis</title>
   <style>
     :root{
       --bg:#f3f4f6;
@@ -1504,6 +1507,30 @@ select.note-preset{
 table.p-table.p-special td{ text-align:left; }
 table.p-table.p-special td.p-c{ text-align:center; }
 
+/* ===== v2.4.13 · Zeile löschen + Rückgängig ===== */
+.row-act-info{ font-size:.85rem; color:var(--muted); line-height:1.35; }
+.row-act-info:empty{ display:none; }
+.row-act-btn{
+  display:grid; gap:2px; text-align:left; width:100%;
+  border:2px solid var(--border); background:#fff; color:var(--text);
+  border-radius:12px; padding:12px 14px; cursor:pointer; font:inherit;
+}
+.row-act-btn b{ font-size:.98rem; }
+.row-act-btn small{ font-size:.78rem; color:var(--muted); }
+.row-act-btn.danger{ border-color:#fca5a5; background:#fef2f2; }
+.row-act-btn.danger b{ color:#b91c1c; }
+.row-act-btn:active{ transform:scale(.99); }
+.undo-bar{
+  position:fixed; left:50%; bottom:18px; transform:translate(-50%, 20px);
+  display:flex; align-items:center; gap:12px; width:max-content; max-width:94vw;
+  background:#1f2937; color:#fff; padding:10px 10px 10px 16px; border-radius:14px;
+  box-shadow:0 10px 24px rgba(0,0,0,.3); font-size:.9rem; z-index:10001;
+  opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease;
+}
+.undo-bar.show{ opacity:1; transform:translate(-50%, 0); pointer-events:auto; }
+.undo-bar button{ border:0; border-radius:10px; padding:8px 12px; background:#fbbf24; color:#111827; font-weight:800; cursor:pointer; }
+@media print{ .undo-bar, #rowActModal{ display:none !important; } }
+
 </style>
 </head>
 <body>
@@ -1614,6 +1641,20 @@ table.p-table.p-special td.p-c{ text-align:center; }
   <!-- Wird vor jedem Druck per JS neu aufgebaut (seitenweise, siehe buildPrintDom) -->
   <div id="printRoot" aria-hidden="true"></div>
 
+  <div id="rowActModal" class="sp-modal" hidden>
+    <div class="sp-modal-box" role="dialog" aria-modal="true" aria-labelledby="rowActTitle">
+      <div class="sp-modal-title" id="rowActTitle">Zeile</div>
+      <div class="row-act-info" id="rowActInfo"></div>
+      <button type="button" class="row-act-btn" id="rowActClear"><b>Inhalt leeren</b><small>Die Zeile bleibt als leere Zeile stehen.</small></button>
+      <button type="button" class="row-act-btn danger" id="rowActDelete"><b>Zeile löschen</b><small>Die Zeilen darunter rücken eins nach oben, die Nummern bleiben durchgehend.</small></button>
+      <div class="sp-modal-actions"><button type="button" class="btn" id="rowActCancel">Abbrechen</button></div>
+    </div>
+  </div>
+  <div id="undoBar" class="undo-bar" role="status">
+    <span id="undoText"></span>
+    <button type="button" id="undoBtn">Rückgängig</button>
+  </div>
+
   <div id="specialModal" class="sp-modal" hidden>
     <div class="sp-modal-box" role="dialog" aria-modal="true" aria-labelledby="spModalTitle">
       <div class="sp-modal-title" id="spModalTitle">Sonderstelle anlegen</div>
@@ -1635,7 +1676,7 @@ table.p-table.p-special td.p-c{ text-align:center; }
   <button id="fabNextRow" class="fab-next-row" title="Zur nächsten freien Zeile">⬇︎</button>
 
   <script>
-    const APP_VERSION = '2.4.12';
+    const APP_VERSION = '2.4.13';
     const STORAGE_KEY = 'spuelprotokoll_arbeitsnachweis_v2_1_9';
     const DEFAULT_ROWS = 14;
     // v2.4.9: Vorlagen für Auffälligkeiten (Dropdown über der Bemerkung). Hier anpassen.
@@ -1745,7 +1786,7 @@ table.p-table.p-special td.p-c{ text-align:center; }
         afterRow: Number(x.afterRow) || 0,
         points: Array.isArray(x.points) ? x.points.map(pt => ({
           key: String(pt?.key || ''), label: String(pt?.label || ''), value: String(pt?.value ?? ''),
-          custom: !!pt?.custom, t: Number(pt?.t) || 0
+          custom: !!pt?.custom, t: Number(pt?.t) || 0, cleared: Number(pt?.cleared) || 0
         })) : [],
         notes: String(x.notes || '')
       }));
@@ -1803,7 +1844,7 @@ table.p-table.p-special td.p-c{ text-align:center; }
                   <input type="date" data-field="date" data-index="${idx}" value="${escapeAttr(row.date)}" aria-label="Datum">
                   <input type="time" data-field="time" data-index="${idx}" value="${escapeAttr(row.time)}" aria-label="Uhrzeit">
                 </div>
-                <button type="button" class="mobile-del-btn" title="Zeile leeren" data-clear="${idx}">×</button>
+                <button type="button" class="mobile-del-btn" title="Zeile leeren oder löschen" data-clear="${idx}">×</button>
               </div>
 
               <div class="mobile-row-body">
@@ -1905,7 +1946,7 @@ table.p-table.p-special td.p-c{ text-align:center; }
                 <span class="inline-icon" aria-hidden="true">🕒</span>
                 <input type="time" data-field="time" data-index="${idx}" value="${escapeAttr(row.time)}" aria-label="Uhrzeit">
               </div>
-              <button type="button" class="icon-btn" title="Zeile leeren" data-clear="${idx}">🗑</button>
+              <button type="button" class="icon-btn" title="Zeile leeren oder löschen" data-clear="${idx}">🗑</button>
             </div>
           </td>
           <td class="date-col" data-label="Datum"><input type="date" data-field="date" data-index="${idx}" value="${escapeAttr(row.date)}"><span class="print-date-value">${escapeHtml(formatDateForPrint(row.date || ""))}</span></td>
@@ -2524,6 +2565,9 @@ window.addEventListener('pagehide', prepareForPrint);
    läuft für diese Stelle ein Countdown über FLUSH_SECONDS. Mehrere Stellen parallel möglich.
    Zeitbasis sind echte Zeitstempel → stimmt auch nach Bildschirmsperre. */
 window.FLUSH_SECONDS = 180;   // Mindest-Spülzeit pro Stelle (3 min). Hier anpassen.
+// v2.4.13: Wird ein Temperaturfeld zum Korrigieren kurz geleert, läuft der Zähler weiter,
+// solange innerhalb dieser Zeit wieder eine Zahl drinsteht.
+window.FLUSH_GRACE_SECONDS = 60;
 window.fmtFlushSec = function(sec){
   sec = Math.max(0, Math.round(sec));
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
@@ -2536,7 +2580,7 @@ window.fmtFlushSec = function(sec){
   };
   const isNum = v => /^\s*-?\d+(?:[.,]\d+)?\s*$/.test(String(v ?? ''));
   const tbody = document.getElementById('tableBody');
-  let timers = {};   // "idx:field" -> { start:ms, done:bool }
+  let timers = {};   // "idx:field" -> { start:ms, done:bool, cleared?:ms }
   try { timers = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e){ timers = {}; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(timers)); } catch(e){} };
 
@@ -2593,7 +2637,14 @@ window.fmtFlushSec = function(sec){
       try { if (navigator.vibrate) navigator.vibrate([400, 150, 400]); } catch(e){}
     }
     paint();
-    const running = Object.keys(timers).some(k => !timers[k].done);
+    // Feld zum Korrigieren geleert und nicht wieder befüllt → Zähler nach Karenzzeit verwerfen
+    let expired = false;
+    Object.keys(timers).forEach(k => {
+      const t = timers[k];
+      if (t.cleared && Date.now() - t.cleared > window.FLUSH_GRACE_SECONDS * 1000){ delete timers[k]; expired = true; }
+    });
+    if (expired){ save(); paint(); }
+    const running = Object.keys(timers).some(k => !timers[k].done || timers[k].cleared);
     if (running){ if (!tick) tick = setInterval(step, 1000); wakeOn(); }
     else { clearInterval(tick); tick = null; wakeOff(); }
   }
@@ -2603,9 +2654,16 @@ window.fmtFlushSec = function(sec){
     const f = e.target.dataset.field;
     if (!FIELDS[f]) return;
     const k = `${e.target.dataset.index}:${f}`;
-    if (isNum(e.target.value)){
-      if (!timers[k]) { timers[k] = { start: Date.now(), done:false }; save(); }
-    } else if (timers[k]) { delete timers[k]; save(); }
+    const v = String(e.target.value ?? '').trim();
+    if (isNum(v)){
+      if (!timers[k]) timers[k] = { start: Date.now(), done:false };
+      else delete timers[k].cleared;           // Korrektur: weiterzählen, nicht neu starten
+      save();
+    } else if (timers[k]){
+      if (v === '') { if (!timers[k].cleared) timers[k].cleared = Date.now(); }  // evtl. nur Korrektur
+      else delete timers[k];                    // Text (z. B. Grund) → kein Zähler
+      save();
+    }
     step();
   });
   // Grund-Knopf schreibt Text ins Feld → evtl. Timer weg
@@ -2620,12 +2678,26 @@ window.fmtFlushSec = function(sec){
     Object.keys(timers).forEach(k => {
       const [i, f] = k.split(':');
       const row = state.rows[+i];
-      if (!row || !isNum(row[f])) { delete timers[k]; changed = true; }
+      const v = row ? String(row[f] ?? '').trim() : null;
+      const inGrace = v === '' && timers[k].cleared && Date.now() - timers[k].cleared <= window.FLUSH_GRACE_SECONDS * 1000;
+      if (!row || (!isNum(v) && !inGrace)) { delete timers[k]; changed = true; }
     });
     if (changed) save();
     step();
   }
   window.flushTimersRefresh = function(){ ensureBadges(); prune(); };
+  // v2.4.13: Zeile gelöscht → Zähler dieser Zeile weg, nachfolgende rücken mit hoch
+  window.flushTimersRemoveRow = function(idx){
+    const next = {};
+    Object.keys(timers).forEach(k => {
+      const [i, f] = k.split(':'); const n = +i;
+      if (n < idx) next[k] = timers[k];
+      else if (n > idx) next[`${n - 1}:${f}`] = timers[k];
+    });
+    timers = next; save();
+  };
+  window.flushTimersSnapshot = () => JSON.stringify(timers);
+  window.flushTimersRestore = (json) => { try { timers = JSON.parse(json) || {}; } catch(e){ timers = {}; } save(); ensureBadges(); step(); };
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) step(); });
   ensureBadges(); prune();
@@ -3086,8 +3158,9 @@ window.fmtFlushSec = function(sec){
     if (e.target.dataset.spPoint !== undefined){
       const pt = sp.points[+e.target.dataset.spPoint];
       pt.value = e.target.value;
-      if (isNum(pt.value)) { if (!pt.t) pt.t = Date.now(); }
-      else pt.t = 0;
+      if (isNum(pt.value)) { if (!pt.t) pt.t = Date.now(); pt.cleared = 0; }   // Korrektur: weiterzählen
+      else if (!hasVal(pt.value)) { if (pt.t && !pt.cleared) pt.cleared = Date.now(); }
+      else { pt.t = 0; pt.cleared = 0; }
       commit(); paintW551(sp); markMissing(sp, false); tick();
     }
   });
@@ -3135,7 +3208,13 @@ window.fmtFlushSec = function(sec){
   let iv = null;
   function tick(){
     const secs = window.FLUSH_SECONDS || 180;
-    let running = false; const finished = [];
+    let running = false; const finished = []; let expired = false;
+    const grace = (window.FLUSH_GRACE_SECONDS || 60) * 1000;
+    specials().forEach(sp => sp.points.forEach(pt => {
+      if (pt.t && !hasVal(pt.value) && (!pt.cleared || Date.now() - pt.cleared > grace)){ pt.t = 0; pt.cleared = 0; expired = true; }
+      if (pt.t && pt.cleared) running = true;
+    }));
+    if (expired) saveState();
     specials().forEach((sp, i) => sp.points.forEach((pt, pi) => {
       const b = list.querySelector(`[data-sp-id="${sp.id}"] [data-sp-timer="${pi}"]`);
       if (!pt.t){ if (b){ b.className = 'flush-timer'; b.textContent = ''; } return; }
@@ -3239,6 +3318,115 @@ window.fmtFlushSec = function(sec){
   }
 
   render();
+})();
+</script>
+<script>
+/* ===== v2.4.13 · Zeile leeren ODER ganz löschen (mit Rückgängig) ===== */
+(function(){
+  const modal = document.getElementById('rowActModal');
+  const title = document.getElementById('rowActTitle');
+  const info = document.getElementById('rowActInfo');
+  const undoBar = document.getElementById('undoBar');
+  const undoText = document.getElementById('undoText');
+  let current = null, undoSnap = null, undoTimer = null;
+  const hasVal = v => String(v ?? '').trim() !== '';
+  const TEMPS = ['kwKitchen','wwKitchen','kwBathWb','wwBathWb','kwTubShower','wwTubShower','kwGuestWc','wwGuestWc'];
+
+  function summary(row){
+    const parts = [];
+    if (hasVal(row.resident)) parts.push(row.resident);
+    if (hasVal(row.floor)) parts.push(row.floor);
+    if (hasVal(row.time)) parts.push(row.time + ' Uhr');
+    const n = TEMPS.filter(f => hasVal(row[f])).length;
+    if (n) parts.push(`${n} Temperatur${n === 1 ? '' : 'en'}`);
+    if (hasVal(row.notes)) parts.push('Bemerkung');
+    return parts.length ? parts.join(' · ') : 'Zeile ist leer.';
+  }
+
+  // Offene Feld-Warnung schließen – nach dem Löschen stimmt ihre Zeilennummer nicht mehr
+  function hideFieldWarn(){
+    const fw = document.getElementById('fieldWarn');
+    if (fw && fw.classList.contains('show')) document.getElementById('fieldWarnClose').click();
+  }
+
+  function open(idx){
+    const row = state.rows[idx]; if (!row) return;
+    hideFieldWarn();
+    current = idx;
+    title.textContent = `Zeile ${idx + 1}`;
+    info.textContent = summary(row);
+    modal.hidden = false;
+  }
+  function close(){ modal.hidden = true; current = null; }
+
+  function snapshot(label){
+    return {
+      label,
+      rows: JSON.stringify(state.rows),
+      specials: JSON.stringify(state.specials || []),
+      timers: window.flushTimersSnapshot ? window.flushTimersSnapshot() : null
+    };
+  }
+  function refresh(){
+    saveState();
+    renderAll();
+    syncPrintMirrors();
+    const q = document.getElementById('rowSearch');
+    if (q && q.value) q.dispatchEvent(new Event('input', { bubbles:true }));
+  }
+  function showUndo(snap){
+    hideFieldWarn();
+    undoSnap = snap;
+    undoText.textContent = snap.label;
+    undoBar.classList.add('show');
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { undoBar.classList.remove('show'); undoSnap = null; }, 8000);
+  }
+  document.getElementById('undoBtn').addEventListener('click', () => {
+    if (!undoSnap) return;
+    state.rows = JSON.parse(undoSnap.rows);
+    state.specials = JSON.parse(undoSnap.specials);
+    if (undoSnap.timers !== null && window.flushTimersRestore) window.flushTimersRestore(undoSnap.timers);
+    undoSnap = null;
+    undoBar.classList.remove('show');
+    refresh();
+    toast('Wiederhergestellt.');
+  });
+
+  // Klick auf × / 🗑 abfangen, bevor der alte "Zeile leeren"-Dialog kommt
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest && e.target.closest('#tableBody [data-clear]');
+    if (!btn) return;
+    e.stopPropagation(); e.preventDefault();
+    open(Number(btn.dataset.clear));
+  }, true);
+
+  document.getElementById('rowActCancel').addEventListener('click', close);
+  modal.addEventListener('click', e => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
+
+  document.getElementById('rowActClear').addEventListener('click', () => {
+    const idx = current; close();
+    if (idx === null || !state.rows[idx]) return;
+    const snap = snapshot(`Zeile ${idx + 1} geleert`);
+    state.rows[idx] = makeRow(idx + 1);
+    refresh();
+    showUndo(snap);
+  });
+
+  document.getElementById('rowActDelete').addEventListener('click', () => {
+    const idx = current; close();
+    if (idx === null || !state.rows[idx]) return;
+    const snap = snapshot(`Zeile ${idx + 1} gelöscht`);
+    state.rows.splice(idx, 1);
+    if (!state.rows.length) state.rows.push(makeRow(1));
+    state.rows.forEach((r, i) => { r.index = i + 1; });
+    // Sonderstellen "angelegt nach Zeile X" mitziehen
+    (state.specials || []).forEach(sp => { if (sp.afterRow > idx) sp.afterRow -= 1; });
+    if (window.flushTimersRemoveRow) window.flushTimersRemoveRow(idx);
+    refresh();
+    showUndo(snap);
+  });
 })();
 </script>
 </body>
