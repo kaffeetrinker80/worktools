@@ -1676,7 +1676,7 @@ table.p-table.p-special td.p-c{ text-align:center; }
   <button id="fabNextRow" class="fab-next-row" title="Zur nächsten freien Zeile">⬇︎</button>
 
   <script>
-    const APP_VERSION = '2.4.13';
+    const APP_VERSION = '2.4.14';
     const STORAGE_KEY = 'spuelprotokoll_arbeitsnachweis_v2_1_9';
     const DEFAULT_ROWS = 14;
     // v2.4.9: Vorlagen für Auffälligkeiten (Dropdown über der Bemerkung). Hier anpassen.
@@ -2568,6 +2568,15 @@ window.FLUSH_SECONDS = 180;   // Mindest-Spülzeit pro Stelle (3 min). Hier anpa
 // v2.4.13: Wird ein Temperaturfeld zum Korrigieren kurz geleert, läuft der Zähler weiter,
 // solange innerhalb dieser Zeit wieder eine Zahl drinsteht.
 window.FLUSH_GRACE_SECONDS = 60;
+// v2.4.14: Feldinhalt für den Zähler einstufen.
+// 'num'  = enthält eine Ziffer (auch halb getippt wie "57," oder "57.") → Zähler läuft / läuft weiter
+// 'empty'= leer → evtl. nur Korrektur, Zähler läuft innerhalb der Karenzzeit weiter
+// 'text' = Text ohne Ziffer (Grund wie "abgest.", "nur KW") → kein Zähler
+window.flushValueKind = function(v){
+  v = String(v ?? '').trim();
+  if (v === '') return 'empty';
+  return /\d/.test(v) ? 'num' : 'text';
+};
 window.fmtFlushSec = function(sec){
   sec = Math.max(0, Math.round(sec));
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
@@ -2654,13 +2663,13 @@ window.fmtFlushSec = function(sec){
     const f = e.target.dataset.field;
     if (!FIELDS[f]) return;
     const k = `${e.target.dataset.index}:${f}`;
-    const v = String(e.target.value ?? '').trim();
-    if (isNum(v)){
+    const kind = window.flushValueKind(e.target.value);
+    if (kind === 'num'){
       if (!timers[k]) timers[k] = { start: Date.now(), done:false };
       else delete timers[k].cleared;           // Korrektur: weiterzählen, nicht neu starten
       save();
     } else if (timers[k]){
-      if (v === '') { if (!timers[k].cleared) timers[k].cleared = Date.now(); }  // evtl. nur Korrektur
+      if (kind === 'empty') { if (!timers[k].cleared) timers[k].cleared = Date.now(); }  // evtl. nur Korrektur
       else delete timers[k];                    // Text (z. B. Grund) → kein Zähler
       save();
     }
@@ -2678,9 +2687,10 @@ window.fmtFlushSec = function(sec){
     Object.keys(timers).forEach(k => {
       const [i, f] = k.split(':');
       const row = state.rows[+i];
-      const v = row ? String(row[f] ?? '').trim() : null;
-      const inGrace = v === '' && timers[k].cleared && Date.now() - timers[k].cleared <= window.FLUSH_GRACE_SECONDS * 1000;
-      if (!row || (!isNum(v) && !inGrace)) { delete timers[k]; changed = true; }
+      const kind = row ? window.flushValueKind(row[f]) : 'text';
+      const inGrace = kind === 'empty' && timers[k].cleared && Date.now() - timers[k].cleared <= window.FLUSH_GRACE_SECONDS * 1000;
+      if (kind === 'num') { if (timers[k].cleared) { delete timers[k].cleared; changed = true; } }
+      else if (!inGrace) { delete timers[k]; changed = true; }
     });
     if (changed) save();
     step();
@@ -3158,8 +3168,9 @@ window.fmtFlushSec = function(sec){
     if (e.target.dataset.spPoint !== undefined){
       const pt = sp.points[+e.target.dataset.spPoint];
       pt.value = e.target.value;
-      if (isNum(pt.value)) { if (!pt.t) pt.t = Date.now(); pt.cleared = 0; }   // Korrektur: weiterzählen
-      else if (!hasVal(pt.value)) { if (pt.t && !pt.cleared) pt.cleared = Date.now(); }
+      const kind = window.flushValueKind(pt.value);
+      if (kind === 'num') { if (!pt.t) pt.t = Date.now(); pt.cleared = 0; }   // Korrektur: weiterzählen
+      else if (kind === 'empty') { if (pt.t && !pt.cleared) pt.cleared = Date.now(); }
       else { pt.t = 0; pt.cleared = 0; }
       commit(); paintW551(sp); markMissing(sp, false); tick();
     }
