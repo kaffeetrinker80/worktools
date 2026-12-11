@@ -1531,6 +1531,30 @@ table.p-table.p-special td.p-c{ text-align:center; }
 .undo-bar button{ border:0; border-radius:10px; padding:8px 12px; background:#fbbf24; color:#111827; font-weight:800; cursor:pointer; }
 @media print{ .undo-bar, #rowActModal{ display:none !important; } }
 
+/* ===== v2.4.15 · Druckdialog ===== */
+.pm-group{ display:grid; gap:6px; }
+.pm-label{ font-size:.78rem; font-weight:800; color:var(--muted); }
+.pm-check{
+  display:flex; align-items:flex-start; gap:10px; cursor:pointer;
+  border:1px solid var(--border); border-radius:12px; padding:10px 12px; background:#fff;
+}
+.pm-check[hidden]{ display:none; }
+.pm-check input{ width:20px; height:20px; margin:1px 0 0; flex:0 0 auto; accent-color:#2563eb; }
+.pm-check span{ display:grid; gap:2px; font-size:.92rem; line-height:1.3; }
+.pm-check em{ font-style:normal; color:var(--muted); font-size:.82rem; }
+.pm-check small{ font-size:.76rem; color:var(--muted); }
+.pm-check:has(input:checked){ border-color:#93c5fd; background:#eff6ff; }
+.pm-summary{ font-size:.85rem; color:#374151; background:#f3f4f6; border-radius:10px; padding:8px 12px; }
+@media print{
+  #printModal{ display:none !important; }
+  .p-sign{
+    flex:0 0 auto; display:grid; grid-template-columns:1fr 2fr; gap:10mm;
+    margin-top:3mm; width:55%; margin-left:auto;
+  }
+  .p-sign span{ display:block; font-size:9px; font-weight:700; margin-bottom:1mm; }
+  .p-sign b{ display:block; border-bottom:1px solid #000; min-height:7mm; }
+}
+
 </style>
 </head>
 <body>
@@ -1641,6 +1665,30 @@ table.p-table.p-special td.p-c{ text-align:center; }
   <!-- Wird vor jedem Druck per JS neu aufgebaut (seitenweise, siehe buildPrintDom) -->
   <div id="printRoot" aria-hidden="true"></div>
 
+  <div id="printModal" class="sp-modal" hidden>
+    <div class="sp-modal-box" role="dialog" aria-modal="true" aria-labelledby="printModalTitle">
+      <div class="sp-modal-title" id="printModalTitle">Drucken</div>
+      <div class="pm-group">
+        <div class="pm-label">Im Kopf anzeigen</div>
+        <label class="pm-check"><input type="checkbox" data-popt="performedBy"><span>Ausgeführt durch <em id="pmWorker"></em></span></label>
+        <label class="pm-check"><input type="checkbox" data-popt="site"><span>Einsatzort</span></label>
+        <label class="pm-check"><input type="checkbox" data-popt="client"><span>Auftraggeber</span></label>
+        <label class="pm-check"><input type="checkbox" data-popt="facts"><span>Hinweis „Wichtige Fakten zur Durchführung“</span></label>
+      </div>
+      <div class="pm-group">
+        <div class="pm-label">Seiten</div>
+        <label class="pm-check"><input type="checkbox" data-popt="trimEmpty"><span>Leere Zeilen am Ende weglassen<small>Keine leeren Extra-Seiten. Die letzte Seite wird trotzdem mit leeren Zeilen aufgefüllt.</small></span></label>
+        <label class="pm-check" id="pmSpecialsRow"><input type="checkbox" data-popt="specials"><span>Seite „Sonderstellen“ <em id="pmSpecialsCount"></em></span></label>
+        <label class="pm-check"><input type="checkbox" data-popt="signature"><span>Feld „Datum / Unterschrift“ auf der letzten Seite</span></label>
+      </div>
+      <div class="pm-summary" id="pmSummary"></div>
+      <div class="sp-modal-actions">
+        <button type="button" class="btn" id="pmCancel">Abbrechen</button>
+        <button type="button" class="btn primary" id="pmPrint">Drucken</button>
+      </div>
+    </div>
+  </div>
+
   <div id="rowActModal" class="sp-modal" hidden>
     <div class="sp-modal-box" role="dialog" aria-modal="true" aria-labelledby="rowActTitle">
       <div class="sp-modal-title" id="rowActTitle">Zeile</div>
@@ -1676,7 +1724,7 @@ table.p-table.p-special td.p-c{ text-align:center; }
   <button id="fabNextRow" class="fab-next-row" title="Zur nächsten freien Zeile">⬇︎</button>
 
   <script>
-    const APP_VERSION = '2.4.14';
+    const APP_VERSION = '2.4.15';
     const STORAGE_KEY = 'spuelprotokoll_arbeitsnachweis_v2_1_9';
     const DEFAULT_ROWS = 14;
     // v2.4.9: Vorlagen für Auffälligkeiten (Dropdown über der Bemerkung). Hier anpassen.
@@ -2113,7 +2161,9 @@ function escapeHtml(value){
       document.getElementById('resetBtn').addEventListener('click', confirmAndResetAll);
       document.getElementById('resetTopBtn').addEventListener('click', confirmAndResetAll);
 
+      // v2.4.15: Druckknopf öffnet zuerst den Druckdialog (Optionen), siehe Modul unten
       document.getElementById('printBtn').addEventListener('click', () => {
+        if (window.openPrintDialog) { window.openPrintDialog(); return; }
         prepareForPrint();
         setTimeout(() => window.print(), 50);
       });
@@ -2404,24 +2454,78 @@ function printRowHtml(row, number){
   }).join('') + '</tr>';
 }
 
+// v2.4.15: Druckoptionen – im Druckdialog wählbar, pro Gerät gemerkt
+const PRINT_OPTS_KEY = 'spuelprotokoll_arbeitsnachweis_printopts';
+const PRINT_OPTS_DEFAULT = {
+  performedBy: true,    // "Ausgeführt durch" im Kopf
+  site: true,           // Einsatzort
+  client: true,         // Auftraggeber
+  facts: true,          // Hinweis "Wichtige Fakten zur Durchführung"
+  trimEmpty: true,      // leere Zeilen am Ende nicht drucken (keine leeren Extra-Seiten)
+  specials: true,       // Seite "Sonderstellen"
+  signature: false      // Feld "Datum / Unterschrift" auf der letzten Seite
+};
+window.PRINT_OPTS = Object.assign({}, PRINT_OPTS_DEFAULT);
+try { Object.assign(window.PRINT_OPTS, JSON.parse(localStorage.getItem(PRINT_OPTS_KEY) || '{}')); } catch(e){}
+function savePrintOpts(){ try { localStorage.setItem(PRINT_OPTS_KEY, JSON.stringify(window.PRINT_OPTS)); } catch(e){} }
+
+// Kopf-Felder je nach Auswahl; fehlt ein Feld, teilen sich die übrigen die Breite
+function printMetaHtml(){
+  const o = window.PRINT_OPTS;
+  const cells = [];
+  if (o.site)        cells.push(['Einsatzort', state.meta.site, '1.7fr']);
+  if (o.client)      cells.push(['Auftraggeber', state.meta.client, '1.2fr']);
+  if (o.performedBy) cells.push(['Ausgeführt durch', state.meta.performedBy, '1.2fr']);
+  if (!cells.length) return '';
+  return `<div class="p-meta" style="grid-template-columns:${cells.map(c => c[2]).join(' ')}">` +
+    cells.map(([l, v]) => `<div><span>${l}</span><b>${escapeHtml(v || '')}</b></div>`).join('') + '</div>';
+}
+function printFactsHtml(){
+  if (!window.PRINT_OPTS.facts) return '';
+  const factsEl = document.querySelector('.header .print-info');
+  return factsEl ? factsEl.innerHTML : '';
+}
+function printSignatureHtml(){
+  return `<div class="p-sign"><div><span>Datum</span><b></b></div><div><span>Unterschrift</span><b></b></div></div>`;
+}
+
+// Zeilen, die im Druck landen: bei "trimEmpty" nur bis zur letzten ausgefüllten Zeile.
+// Datum/Uhrzeit zählen nicht ("Heute eintragen" füllt das Datum in allen Zeilen).
+const PRINT_CONTENT_FIELDS = ['floor','resident','kwKitchen','wwKitchen','kwBathWb','wwBathWb','kwTubShower','wwTubShower','kwGuestWc','wwGuestWc','aeratorCount','notes'];
+function printRowsList(){
+  const rows = Array.isArray(state.rows) ? state.rows : [];
+  if (!window.PRINT_OPTS.trimEmpty) return rows;
+  let last = 0;
+  rows.forEach((r, i) => { if (PRINT_CONTENT_FIELDS.some(f => String(r[f] ?? '').trim() !== '')) last = i + 1; });
+  return rows.slice(0, last);
+}
+function printPageCount(){
+  return Math.max(1, Math.ceil(printRowsList().length / ROWS_PER_PRINT_PAGE));
+}
+
 function buildPrintDom(){
   const root = document.getElementById('printRoot');
   if (!root) return;
 
   const titleEl = document.getElementById('mainTitleEditable');
   const title = normalizeTitle(titleEl ? titleEl.textContent : '');
-  const factsEl = document.querySelector('.header .print-info');
-  const facts = factsEl ? factsEl.innerHTML : '';
+  const facts = printFactsHtml();
+  const meta = printMetaHtml();
 
-  const rows = Array.isArray(state.rows) ? state.rows : [];
+  const rows = printRowsList();
   const pageCount = Math.max(1, Math.ceil(rows.length / ROWS_PER_PRINT_PAGE));
   const head = printHeadHtml();
+  // Leerzeile mit gleicher Höhe: so sieht eine halbvolle Seite aus wie eine volle
+  const blankRow = '<tr class="p-blank">' + PRINT_COLUMNS.map(c => `<td class="${c.cls}"></td>`).join('') + '</tr>';
 
   let html = '';
   for (let p = 0; p < pageCount; p++){
     const start = p * ROWS_PER_PRINT_PAGE;
     const chunk = rows.slice(start, start + ROWS_PER_PRINT_PAGE);
-    const body = chunk.map((r, i) => printRowHtml(r, start + i + 1)).join('');
+    const body = chunk.map((r, i) => printRowHtml(r, start + i + 1)).join('')
+      + blankRow.repeat(ROWS_PER_PRINT_PAGE - chunk.length);
+    const isLast = p === pageCount - 1;
+    const rangeTxt = chunk.length ? ` · Zeilen ${start + 1}–${start + chunk.length}` : '';
 
     html += `
       <div class="print-page">
@@ -2430,20 +2534,17 @@ function buildPrintDom(){
             <div class="p-title">${escapeHtml(title)}</div>
             <div class="p-facts">${facts}</div>
           </div>
-          <div class="p-meta">
-            <div><span>Einsatzort</span><b>${escapeHtml(state.meta.site || '')}</b></div>
-            <div><span>Auftraggeber</span><b>${escapeHtml(state.meta.client || '')}</b></div>
-            <div><span>Ausgeführt durch</span><b>${escapeHtml(state.meta.performedBy || '')}</b></div>
-          </div>
+          ${meta}
           <div class="p-table-wrap">
             <table class="p-table">
               ${head}
               <tbody>${body}</tbody>
             </table>
           </div>
+          ${isLast && window.PRINT_OPTS.signature ? printSignatureHtml() : ''}
           <div class="p-foot">
             <span>${escapeHtml(state.meta.site || '')}</span>
-            <span>Seite ${p + 1} von ${pageCount} · Zeilen ${start + 1}–${start + chunk.length}</span>
+            <span>Seite ${p + 1} von ${pageCount}${rangeTxt}</span>
           </div>
         </div>
       </div>`;
@@ -3266,7 +3367,7 @@ window.fmtFlushSec = function(sec){
       origBuild.apply(this, arguments);
       const root = document.getElementById('printRoot');
       const items = specials().filter(sp => sp.points.some(p => hasVal(p.value)) || hasVal(sp.notes) || hasVal(sp.name));
-      if (!root || !items.length) return;
+      if (!root || !items.length || (window.PRINT_OPTS && !window.PRINT_OPTS.specials)) return;
       const PER = 14;
       const chunks = [];
       for (let i = 0; i < items.length; i += PER) chunks.push(items.slice(i, i + PER));
@@ -3274,8 +3375,8 @@ window.fmtFlushSec = function(sec){
       const total = before + chunks.length;
       const titleEl = document.getElementById('mainTitleEditable');
       const title = normalizeTitle(titleEl ? titleEl.textContent : '');
-      const factsEl = document.querySelector('.header .print-info');
-      const facts = factsEl ? factsEl.innerHTML : '';
+      const facts = printFactsHtml();
+      const meta = printMetaHtml();
       let html = '';
       chunks.forEach((chunk, ci) => {
         const body = chunk.map(sp => {
@@ -3298,11 +3399,7 @@ window.fmtFlushSec = function(sec){
               <div class="p-title">${escapeHtml(title)} · Sonderstellen</div>
               <div class="p-facts">${facts}</div>
             </div>
-            <div class="p-meta">
-              <div><span>Einsatzort</span><b>${escapeHtml(state.meta.site || '')}</b></div>
-              <div><span>Auftraggeber</span><b>${escapeHtml(state.meta.client || '')}</b></div>
-              <div><span>Ausgeführt durch</span><b>${escapeHtml(state.meta.performedBy || '')}</b></div>
-            </div>
+            ${meta}
             <div class="p-table-wrap">
               <table class="p-table p-special">
                 <thead><tr>
@@ -3321,6 +3418,13 @@ window.fmtFlushSec = function(sec){
         </div>`;
       });
       root.insertAdjacentHTML('beforeend', html);
+      // Unterschriftsfeld gehört auf die wirklich letzte Seite
+      const sign = root.querySelector('.p-sign');
+      if (sign){
+        const pages = root.querySelectorAll('.print-sheet');
+        const last = pages[pages.length - 1];
+        last.insertBefore(sign, last.querySelector('.p-foot'));
+      }
       root.querySelectorAll('.p-foot span:last-child').forEach(el => {
         el.textContent = el.textContent.replace(/Seite (\d+) von \d+/, (m, a) => `Seite ${a} von ${total}`);
       });
@@ -3437,6 +3541,54 @@ window.fmtFlushSec = function(sec){
     if (window.flushTimersRemoveRow) window.flushTimersRemoveRow(idx);
     refresh();
     showUndo(snap);
+  });
+})();
+</script>
+<script>
+/* ===== v2.4.15 · Druckdialog mit Optionen ===== */
+(function(){
+  const modal = document.getElementById('printModal');
+  const summary = document.getElementById('pmSummary');
+  const boxes = modal.querySelectorAll('[data-popt]');
+  const hasVal = v => String(v ?? '').trim() !== '';
+
+  function specialsCount(){
+    return (state.specials || []).filter(sp => (sp.points || []).some(p => hasVal(p.value)) || hasVal(sp.notes) || hasVal(sp.name)).length;
+  }
+  function updateSummary(){
+    const filled = (state.rows || []).filter(r => PRINT_CONTENT_FIELDS.some(f => hasVal(r[f]))).length;
+    const pages = printPageCount();
+    const sc = specialsCount();
+    const spPages = (window.PRINT_OPTS.specials && sc) ? Math.ceil(sc / 14) : 0;
+    const total = pages + spPages;
+    summary.textContent = `${total} Seite${total === 1 ? '' : 'n'} · ${filled} Zeile${filled === 1 ? '' : 'n'} mit Einträgen` +
+      (spPages ? ` · ${sc} Sonderstelle${sc === 1 ? '' : 'n'}` : '');
+  }
+
+  window.openPrintDialog = function(){
+    boxes.forEach(b => { b.checked = !!window.PRINT_OPTS[b.dataset.popt]; });
+    const who = String(state.meta.performedBy || '').trim();
+    document.getElementById('pmWorker').textContent = who ? `(${who})` : '(leer)';
+    const sc = specialsCount();
+    document.getElementById('pmSpecialsRow').hidden = !sc;
+    document.getElementById('pmSpecialsCount').textContent = sc ? `(${sc})` : '';
+    updateSummary();
+    modal.hidden = false;
+  };
+  function close(){ modal.hidden = true; }
+
+  boxes.forEach(b => b.addEventListener('change', () => {
+    window.PRINT_OPTS[b.dataset.popt] = b.checked;
+    savePrintOpts();
+    updateSummary();
+  }));
+  document.getElementById('pmCancel').addEventListener('click', close);
+  modal.addEventListener('click', e => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
+  document.getElementById('pmPrint').addEventListener('click', () => {
+    close();
+    prepareForPrint();
+    setTimeout(() => window.print(), 80);
   });
 })();
 </script>
