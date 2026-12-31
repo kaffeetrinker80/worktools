@@ -1,0 +1,17 @@
+{
+  "name": "Work Tools",
+  "short_name": "Work Tools",
+  "description": "Work Tools by kaffeetrinker80 – Tool Hub",
+  "id": "/worktools/",
+  "start_url": "/worktools/index.html",
+  "scope": "/worktools/index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#12151a",
+  "theme_color": "#12151a",
+  "icons": [
+    { "src": "android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "android-chrome-512x512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
