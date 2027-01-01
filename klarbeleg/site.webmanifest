@@ -1,0 +1,49 @@
+{
+  "name": "Klarbeleg – E-Rechnungen lesen & erstellen",
+  "short_name": "Klarbeleg",
+  "description": "E-Rechnungen lesen, prüfen, als PDF speichern oder selbst erstellen.",
+  "id": "/worktools/klarbeleg/",
+  "start_url": "/worktools/klarbeleg/",
+  "scope": "/worktools/klarbeleg/",
+  "display": "standalone",
+  "lang": "de",
+  "background_color": "#0a1a1e",
+  "theme_color": "#0a1a1e",
+  "icons": [
+    {
+      "src": "android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "android-chrome-512x512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "E-Rechnung erstellen",
+      "url": "/worktools/klarbeleg/#erstellen"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "/worktools/klarbeleg/",
+      "accept": {
+        "application/xml": [
+          ".xml"
+        ],
+        "text/xml": [
+          ".xml"
+        ]
+      }
+    }
+  ]
+}
